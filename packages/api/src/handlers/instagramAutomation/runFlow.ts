@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { AutomationFlow } from '../../contracts'
 import type { AutomationRun, Prisma } from '../../db/generated/client'
 import { nextDm } from '../../db/messages'
-import { inConversation, runWhere, type RunKey } from '../../db/runs'
+import { findReusableRun, inConversation, runWhere, type RunKey } from '../../db/runs'
 import { advanceRun } from './advanceRun'
 import type { AutomationContext, Step } from './context'
 import { handleEmailReply } from './handleEmailReply'
@@ -72,6 +72,21 @@ async function prepareNext(
       return null
     }
     if (action.state === 'FAILED' && action.failureReason === 'retry-exhausted' && run.status === 'FAILED') {
+      const { accountId, senderId, flowId, triggerKey } = run
+      const flow = context.flows.find(candidate => candidate.id === flowId)
+      if (flow?.reuseActiveRun !== false) {
+        const { postId } = await tx.instagramEvent.findUniqueOrThrow({
+          where: { accountId_key: { accountId, key: triggerKey } },
+          select: { postId: true },
+        })
+        const active = await findReusableRun(tx, { accountId, senderId, flowId, postId })
+        if (active) {
+          const message = 'Instagram manual retry blocked by an active run'
+          context.logger?.warn({ accountId, runId: run.id, activeRunId: active.id }, message)
+          throw Object.assign(new Error(message), { activeRunId: active.id })
+        }
+      }
+
       run = await tx.automationRun.update({
         where,
         data: { status: run.cursorKind === 'waitForEmail' ? 'WAITING' : 'RUNNING' },

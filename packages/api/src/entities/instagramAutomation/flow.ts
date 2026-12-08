@@ -16,5 +16,6 @@ export type AutomationStep = z.infer<typeof automationStepSchema>
 export interface AutomationFlow {
   id: string
   filterNewComment: (comment: InstagramComment) => boolean
+  reuseActiveRun?: boolean
   steps: AutomationStep[]
 }

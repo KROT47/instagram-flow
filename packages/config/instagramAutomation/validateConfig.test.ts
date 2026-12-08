@@ -10,6 +10,17 @@ test('accepts the sample flows and a reordered public reply', () => {
   expect(() => validateConfig([{ ...pricing, steps: [ack, ask, ...remaining] }])).not.toThrow()
 })
 
+test('defaults configured flows to reusing active runs and accepts a flow override', () => {
+  expect(config.flows.every(flow => flow.reuseActiveRun === true)).toBe(true)
+  const optedOut = { ...pricing, reuseActiveRun: false }
+  expect(() => validateConfig([optedOut])).not.toThrow()
+})
+
+test('rejects a non-boolean active run reuse setting', () => {
+  const malformed = { ...pricing, reuseActiveRun: 'false' } as unknown as typeof pricing
+  expect(() => validateConfig([malformed])).toThrow(/reuseActiveRun/)
+})
+
 test('rejects a duplicate flow or step identifier', () => {
   expect(() => validateConfig([catalog, catalog])).toThrow(/duplicate flow/i)
   expect(() => validateConfig([{ ...catalog, steps: [...catalog.steps, ...catalog.steps] }]))

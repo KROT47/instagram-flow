@@ -16,7 +16,7 @@ test('quotes use prompt and correction receipts and never fall back after the ow
   backend = await startTestBackend()
   const { accountId, prisma } = backend
   const first = await openPricing('first')
-  const second = await openPricing('second')
+  const second = await openPricing('second', { postId: 'post-2' })
   const prompt = await prisma.outboundAction.findFirstOrThrow({
     where: { accountId, runId: first.id, stepId: 'ask', state: 'ACCEPTED' },
   })
@@ -46,9 +46,9 @@ test.each([undefined, 'unknown-quoted-message'])(
     const { accountId, instagram } = backend
     const otherAccount = await backend.addAccount()
     const first = await openPricing('first')
-    const second = await openPricing('second')
-    await openPricing('other-sender', 'unrelated-sender')
-    await openPricing('other-account', 'customer-1', otherAccount)
+    const second = await openPricing('second', { postId: 'post-2' })
+    await openPricing('other-sender', { senderId: 'unrelated-sender' })
+    await openPricing('other-account', {}, otherAccount)
 
     const event = makeDirectMessageEvent(accountId, { id: 'shared', replyToMid })
     const deliveries = await Promise.all([backend.post(event), backend.post(event)])
@@ -86,7 +86,7 @@ test('an early quote waits for an in-flight receipt before selecting a recipient
   })
 
   try {
-    expect((await backend.post(makeCommentEvent(accountId, { id: 'blocked' }))).statusCode).toBe(200)
+    expect((await backend.post(makeCommentEvent(accountId, { id: 'blocked', postId: 'post-blocked' }))).statusCode).toBe(200)
     await waitFor('prompt in flight', async () => prisma.outboundAction.findFirst({
       where: { accountId, causeEventKey: 'comment/blocked', state: 'SENDING' },
     }))
@@ -117,8 +117,8 @@ test('an early quote waits for an in-flight receipt before selecting a recipient
   expect(await backend.runByComment('existing')).toMatchObject({ id: existing.id, status: 'WAITING' })
 })
 
-async function openPricing(id: string, senderId = 'customer-1', accountId = backend.accountId) {
-  const response = await backend.post(makeCommentEvent(accountId, { id, senderId }))
+async function openPricing(id: string, options: Parameters<typeof makeCommentEvent>[1] = {}, accountId = backend.accountId) {
+  const response = await backend.post(makeCommentEvent(accountId, { ...options, id }))
   expect(response.statusCode).toBe(200)
   return backend.waitForRunStatus(id, 'WAITING', accountId)
 }

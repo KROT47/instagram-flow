@@ -1,6 +1,8 @@
 # Instagram comment automation
 
-An Instagram comment starts the first matching flow from the deployed configuration. The pricing flow sends a private email prompt and then posts “Sent you a DM!” in the same job. A valid email unlocks the pricing link. The catalog flow sends its link in the first private reply. [Design and acceptance criteria](./docs/development/2026-12-08/INSTAGRAM_COMMENT_AUTOMATION.md)
+An Instagram comment starts or reuses a run of the first matching flow from the deployed configuration. The pricing flow sends a private email prompt and then posts “Sent you a DM!” in the same job. A valid email unlocks the pricing link. The catalog flow sends its link in the first private reply. [Design and acceptance criteria](./docs/development/2026-12-08/INSTAGRAM_COMMENT_AUTOMATION.md)
+
+Main config is here: [packages/config/instagramAutomation/config.ts](packages/config/instagramAutomation/config.ts)
 
 ## Requirements
 
@@ -138,6 +140,8 @@ Edit `constants.ts` to set account and post selectors, keywords, message copy an
 
 Edit `config.ts` to change flow precedence and the steps each flow runs. The first matching flow owns a new comment. Keep IDs stable when editing or moving a step so current runs recognize their progress. A previously accepted comment keeps its chosen flow. When an open run resumes, the worker reads its remaining steps from the current deployment. [Flow configuration](./packages/config/instagramAutomation/config.ts)
 
+Flows inherit `reuseActiveRun: true`. A repeat comment from the same person on the same account and post attaches to the open run for the matched flow. Each distinct repeat receives “Check your DMs.” Paused runs defer these replies until an operator resumes them. Set `reuseActiveRun: false` on a flow to open a separate run for each distinct matching comment.
+
 A private prompt can use `replyFor` to associate its replies with the next email wait. A public acknowledgment can run between the prompt and that wait.
 
 ## Connect an Instagram account
@@ -167,3 +171,5 @@ pnpm runs:resume --account shop-ig --run RUN_ID --occurrence 3 --step replacemen
 Use the account, run ID and occurrence printed by the list command. A replacement email wait can consume compatible buffered input. Sending remains subject to the current Meta window.
 
 The worker records each confirmed outbound receipt before moving to the next step. A confirmed retryable rejection schedules the unfinished action after 60 seconds and gives it four additional pg-boss retries with backoff. Exhaustion leaves the job in the dead-letter queue and marks the failed action for review. Before redriving, inspect the original action's retry job ID, receipt, cursor and messaging deadline. Retry the original job in place with `await boss.retry('instagram.retry-action', retryJobId)` from an initialized pg-boss connection. The worker checks that job ID against the failed action. If Instagram may already have accepted a request, reconcile the provider outcome and stored action before considering any replay.
+
+When reuse is enabled and a newer run is active for the same account, flow, commenter and post, the original run stays failed. The newer run's ID appears as `activeRunId` in the worker log and the retry job's output. Read the output with `await boss.findJobs('instagram.retry-action', { id: retryJobId })`.

@@ -11,7 +11,7 @@ const identifier = z.string().min(1)
 export const runJobSchema = z.object({ accountId: identifier, runId: identifier })
 export const routeDmJobSchema = z.object({ accountId: identifier, eventKey: identifier })
 export const retryActionJobSchema = runJobSchema.extend({
-  stepOccurrence: z.number().int().positive(),
+  stepOccurrence: z.number().int().nonnegative(),
   causeEventKey: identifier,
   retryJobId: z.uuid(),
 })

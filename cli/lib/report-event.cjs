@@ -74,6 +74,11 @@ function blockedAction(run) {
 
 function settled(event) {
   if (!event.routedAt) return false
+  if (event.repeatReply) {
+    const { state } = event.repeatReply
+    if (state === 'READY') return event.run?.status === 'PAUSED'
+    return state !== 'SENDING'
+  }
   return targetsFor(event).every(({ run, waitId, processedAt }) => {
     if (['PAUSED', 'FAILED', 'COMPLETED'].includes(run.status) || blockedAction(run)) return true
     // A DM can already have an assignment while its worker has not consumed it.
@@ -91,10 +96,21 @@ function readEvent(prisma, accountId, eventKey) {
     })
     if (!event) return null
 
+    event.actions = await tx.outboundAction.findMany({
+      where: { accountId, causeEventKey: eventKey },
+      orderBy: [{ runId: 'asc' }, { stepOccurrence: 'asc' }],
+      select: {
+        runId: true, stepId: true, stepOccurrence: true, mode: true, state: true, messageText: true,
+        failureReason: true, providerDmMid: true, providerPublicReplyId: true,
+      },
+    })
+
     if (event.kind === 'COMMENT') {
-      event.run = await tx.automationRun.findUnique({
-        where: { accountId_triggerKey: { accountId, triggerKey: eventKey } }, select: runFields,
-      })
+      event.repeatReply = event.actions.find(action => action.stepOccurrence === 0)
+      const where = event.repeatReply
+        ? { accountId_id: { accountId, id: event.repeatReply.runId } }
+        : { accountId_triggerKey: { accountId, triggerKey: eventKey } }
+      event.run = await tx.automationRun.findUnique({ where, select: runFields })
     } else {
       event.targets = await tx.dmAssignment.findMany({
         where: { accountId, eventKey }, orderBy: { runId: 'asc' },
@@ -102,14 +118,6 @@ function readEvent(prisma, accountId, eventKey) {
       })
     }
 
-    event.actions = await tx.outboundAction.findMany({
-      where: { accountId, causeEventKey: eventKey },
-      orderBy: [{ runId: 'asc' }, { stepOccurrence: 'asc' }],
-      select: {
-        runId: true, stepId: true, mode: true, state: true, messageText: true, failureReason: true,
-        providerDmMid: true, providerPublicReplyId: true,
-      },
-    })
     return event
   }, { isolationLevel: 'RepeatableRead' })
 }

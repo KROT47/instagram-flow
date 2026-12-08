@@ -12,6 +12,9 @@ export function validateConfig(flows: AutomationFlow[]): void {
     if (flowIds.has(flow.id)) {
       throw new Error(`Duplicate flow ID: ${flow.id}`)
     }
+    if (flow.reuseActiveRun !== undefined && typeof flow.reuseActiveRun !== 'boolean') {
+      throw new Error(`Invalid reuseActiveRun for ${flow.id}: expected a boolean`)
+    }
     flowIds.add(flow.id)
 
     const parsed = z.array(automationStepSchema).min(1).safeParse(flow.steps)

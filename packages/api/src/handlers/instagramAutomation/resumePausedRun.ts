@@ -3,6 +3,7 @@ import { inConversation, runWhere } from '../../db/runs'
 import { enqueueJob } from '../../queue/jobs/instagramAutomation/enqueueJob'
 import { AUTOMATION_QUEUES } from '../../queue/jobs/instagramAutomation/jobs'
 import type { AutomationContext } from './context'
+import { queueDeferredRepeatReplies, REPEAT_COMMENT_OCCURRENCE } from './repeatCommentReply'
 
 export type ResumeRun = {
   accountId: string
@@ -62,7 +63,10 @@ export async function resumePausedRun(
       .map(step => step.id)
 
     const ambiguous = await tx.outboundAction.findFirst({
-      where: { accountId, runId, state: { in: ['SENDING', 'UNCERTAIN'] } },
+      where: {
+        accountId, runId, stepOccurrence: { not: REPEAT_COMMENT_OCCURRENCE },
+        state: { in: ['SENDING', 'UNCERTAIN'] },
+      },
       select: { stepOccurrence: true },
     })
     if (ambiguous) {
@@ -87,6 +91,7 @@ export async function resumePausedRun(
       },
     })
     await enqueueJob(boss, tx, AUTOMATION_QUEUES.run, { accountId, runId })
+    await queueDeferredRepeatReplies(boss, tx, { accountId, runId })
     return true
   })
 }

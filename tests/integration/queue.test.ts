@@ -108,6 +108,36 @@ test('a reply during an acknowledgment retry buffers once and never repeats the 
   ])
 })
 
+test('a manual retry reports the newer matching run and keeps the original failed', async () => {
+  backend = await startTestBackend()
+  const { accountId, boss, instagram, prisma } = backend
+  instagram.respondWith(() => ({ status: 'retryable' }))
+
+  expect((await backend.post(makeCommentEvent(accountId))).statusCode).toBe(200)
+  const original = await waitFor('accepted comment', () => backend.runByComment('comment-1'))
+  const action = await waitFor('exhausted prompt action', async () => {
+    await expediteRetries(original.id)
+    return prisma.outboundAction.findFirst({
+      where: { accountId, runId: original.id, state: 'FAILED', failureReason: 'retry-exhausted' },
+    })
+  })
+  const retryJobId = action.retryJobId!
+  instagram.respondWith(() => undefined)
+  expect((await backend.post(makeCommentEvent(accountId, { id: 'comment-2' }))).statusCode).toBe(200)
+  const active = await backend.waitForRunStatus('comment-2', 'WAITING')
+  const callCount = instagram.calls.length
+
+  await boss.retry(AUTOMATION_QUEUES.retryAction, retryJobId)
+  const retried = await waitFor('manual retry decision', async () => {
+    const [job] = await boss.findJobs(AUTOMATION_QUEUES.retryAction, { id: retryJobId })
+    return job && (job.state === 'failed' || job.state === 'completed') && job.retryCount > 4 ? job : null
+  })
+
+  expect(retried).toMatchObject({ state: 'failed', output: { activeRunId: active.id } })
+  expect(await backend.runByComment('comment-1')).toMatchObject({ status: 'FAILED' })
+  expect(instagram.calls).toHaveLength(callCount)
+})
+
 test('an uncertain send survives restart and redelivery without submitting again', async () => {
   backend = await startTestBackend()
   const { accountId, instagram, prisma } = backend

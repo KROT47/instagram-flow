@@ -3,6 +3,7 @@ import { config } from '@my/config'
 import { makeCommentEvent } from '../instagramEventsMock/makeCommentEvent'
 import { makeDirectMessageEvent } from '../instagramEventsMock/makeDirectMessageEvent'
 import { startTestBackend, type TestBackend } from '../support/startTestBackend'
+import { waitFor } from '../support/waitFor'
 
 const pricing = config.flows.find(flow => flow.id === 'pricing')!
 const followUp = { id: 'thanks', kind: 'directMessage', text: 'Thanks for your interest!' } as const
@@ -76,6 +77,14 @@ test('removing a wait pauses across restarts and concurrent explicit resumes con
     expect.objectContaining({ id: waiting.id, stepOccurrence: waiting.stepOccurrence }),
   ])
 
+  const repeat = makeCommentEvent(accountId, { id: 'repeat-while-paused' })
+  expect((await backend.post(repeat)).statusCode).toBe(200)
+  expect((await backend.post(repeat)).statusCode).toBe(200)
+  expect(await prisma.automationRun.count({ where: { accountId } })).toBe(1)
+  expect(await prisma.outboundAction.findMany({
+    where: { accountId, causeEventKey: 'comment/repeat-while-paused' },
+  })).toEqual([expect.objectContaining({ runId: paused.id, state: 'READY' })])
+
   expect((await backend.post(makeDirectMessageEvent(accountId, { id: 'plain-while-paused' }))).statusCode).toBe(200)
   await backend.waitForRouted('plain-while-paused')
   expect((await backend.post(makeDirectMessageEvent(accountId, {
@@ -103,17 +112,24 @@ test('removing a wait pauses across restarts and concurrent explicit resumes con
   ])
   expect(outcomes.sort()).toEqual([false, true])
   const completed = await backend.waitForRunStatus('comment-1', 'COMPLETED')
+  await waitFor('deferred public reply to be accepted', () => prisma.outboundAction.findFirst({
+    where: { accountId, runId: waiting.id, causeEventKey: 'comment/repeat-while-paused', state: 'ACCEPTED' },
+  }))
 
   expect(completed).toMatchObject({
     completedStepIds: ['ask', 'ack', 'replacement-email', 'link'],
     skippedStepIds: ['before-replacement'],
     variables: { email: 'buyer@example.com' },
   })
-  expect(instagram.calls.map(({ request }) => request.text)).toEqual([
+  const requests = instagram.calls.map(call => call.request)
+  const flowRequests = requests.filter(request => request.recipientId !== 'repeat-while-paused')
+  const repeatReplies = requests.filter(request => request.recipientId === 'repeat-while-paused')
+  expect(flowRequests.map(request => request.text)).toEqual([
     'What is your email address?',
     'Sent you a DM!',
     'Pricing: https://example.com/pricing',
   ])
+  expect(repeatReplies.map(request => [request.mode, request.text])).toEqual([['PUBLIC_COMMENT_REPLY', 'Check your DMs.']])
   expect(await prisma.outboundAction.count({ where: {
     accountId, runId: waiting.id, stepId: 'ask', providerDmMid: prompt.providerDmMid,
   } })).toBe(1)
