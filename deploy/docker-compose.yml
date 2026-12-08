@@ -1,0 +1,2 @@
+# Base Docker Compose configuration.
+services: {}

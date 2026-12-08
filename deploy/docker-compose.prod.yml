@@ -1,0 +1,2 @@
+# Production extension of the base configuration.
+services: {}
