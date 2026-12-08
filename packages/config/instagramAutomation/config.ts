@@ -1,8 +1,11 @@
-import type { AutomationFlow } from '@my/api'
-import { CATALOG_LINK, PRICING_COPY } from './constants'
+import type { AutomationFlow, ConfiguredInstagramAccount } from '@my/api'
+import { CATALOG_LINK, PRICING_COPY, SHOP_ACCOUNT_ID } from './constants'
 import { filterNewComment } from './filterNewComment'
 
-export const config: { flows: AutomationFlow[] } = {
+export const config: { accounts: ConfiguredInstagramAccount[]; flows: AutomationFlow[] } = {
+  accounts: [
+    { id: SHOP_ACCOUNT_ID, customerId: 'shop', tokenRef: 'INSTAGRAM_TOKEN_SHOP' },
+  ],
   flows: [
     {
       id: 'catalog',

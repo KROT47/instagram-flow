@@ -1,6 +1,8 @@
+export const SHOP_ACCOUNT_ID = 'shop-ig'
+
 export const WATCHING_POSTS = [
-  { accountId: 'shop-ig', flowId: 'pricing', postId: '*', keywords: ['pricing'] },
-  { accountId: 'shop-ig', flowId: 'catalog', postId: 'post-42', keywords: ['catalog', 'pricing'] },
+  { accountId: SHOP_ACCOUNT_ID, flowId: 'pricing', postId: '*', keywords: ['pricing'] },
+  { accountId: SHOP_ACCOUNT_ID, flowId: 'catalog', postId: 'post-42', keywords: ['catalog', 'pricing'] },
 ]
 
 export const PRICING_COPY = {

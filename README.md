@@ -56,6 +56,21 @@ Stop the stack with `./scripts/deploy/compose.sh down`.
 
 ## Testing
 
+### Manual tests against the running server
+
+Start the development stack with the command above, then run these from the repository root.
+
+```sh
+./cli/comment.sh
+./cli/message.sh
+```
+
+For a pricing walkthrough, accept `post-1` and `pricing` in `comment.sh`, choose a commenter, then confirm the send. The command submits a signed webhook and shows the saved comment, the waiting run, and receipts for its private prompt and public acknowledgment. Run `message.sh` as the same commenter and enter an email address. A valid email completes the run and produces a pricing-link receipt. You can also quote a previously sent message to test reply routing.
+
+Both commands use the current development PostgreSQL database. The development Compose profile simulates outbound Instagram sends by default. Each simulated DM receipt has a unique message ID that can be quoted in a later test. To exercise a connected Instagram account with real sends, set `INSTAGRAM_SEND_MODE=live` in `deploy/.env.docker.development.local` and recreate the backend. The manual commands require simulated mode. Production uses the live client.
+
+### Automated tests
+
 Run `pnpm test` for all suites, or select the unit or database suites. `pnpm typecheck` builds and checks the workspace and test sources.
 
 ```sh
@@ -102,7 +117,7 @@ In `deploy/.env.docker.production.local`, set `NGINX_CERTS_DIR` to the absolute 
 curl --fail http://127.0.0.1:8080/health
 ```
 
-The backend applies migrations and initializes pg-boss on startup. The public HTTPS listener serves `/webhooks/instagram`. Check health and open the authenticated dashboard through the host’s loopback listener. Complete account setup once the backend is ready. [Instagram account setup](#connect-an-instagram-account)
+The backend applies migrations, registers configured Instagram accounts, and initializes pg-boss on startup. The public HTTPS listener serves `/webhooks/instagram`. Check health and open the authenticated dashboard through the host’s loopback listener. [Instagram account setup](#connect-an-instagram-account)
 
 Before deploying changed flows, stop the backend so its in-flight sends can finish, then rebuild and start the stack. Startup scans open runs and pauses those whose active wait was removed.
 
@@ -129,12 +144,13 @@ A private prompt can use `replyFor` to associate its replies with the next email
 
 For Instagram Unified Login, connect a professional account and obtain its Business Integration System User access token. Store the token in the active profile’s `.local` file under a name such as `INSTAGRAM_TOKEN_SHOP`. Add `INSTAGRAM_TOKEN_SHOP: ${INSTAGRAM_TOKEN_SHOP}` to `services.backend.environment` in the active Compose overlay and recreate the backend.
 
-In the initialized database, add the Instagram account ID, customer ID, and the name of the token variable to `InstagramAccount`.
+Declare the receiving account under `accounts` in `packages/config/instagramAutomation/config.ts`, alongside `flows`. The development sample uses this entry.
 
-```sql
-INSERT INTO "InstagramAccount" ("id", "customerId", "tokenRef")
-VALUES ('YOUR_INSTAGRAM_ACCOUNT_ID', 'YOUR_CUSTOMER_ID', 'INSTAGRAM_TOKEN_SHOP');
+```ts
+{ id: 'shop-ig', customerId: 'shop', tokenRef: 'INSTAGRAM_TOKEN_SHOP' }
 ```
+
+For production, use the professional account’s Instagram ID. The sample shares `SHOP_ACCOUNT_ID` between the account entry and its watched posts. On startup the backend registers missing accounts before workers or HTTP start. Restarting with the same account reuses its row and updates its token reference for the same customer. An ID already owned by a different customer causes startup to fail. Removing an entry preserves its existing row and run history.
 
 Use the same Instagram account ID in the watched post rules. Request `instagram_basic`, `instagram_manage_comments` and `instagram_manage_messages`. Subscribe the account to `comments` and `messages` and enter `https://YOUR_CALLBACK_HOST/webhooks/instagram` and the configured verify token in Meta. Production customer accounts require a Live app, business verification and the applicable approved access. Live comment notifications require Advanced Access and a public account. A designated test account and public test post can verify the private prompt, public acknowledgment and follow-up DM. [Meta webhook setup](https://developers.facebook.com/documentation/instagram-platform/webhooks/setup) · [Meta private replies](https://developers.facebook.com/documentation/instagram-platform/private-replies)
 

@@ -6,6 +6,6 @@
     "start": "pg-boss-dashboard"
   },
   "dependencies": {
-    "@pg-boss/dashboard": "1.14.0"
+    "@pg-boss/dashboard": "1.16.0"
   }
 }

@@ -20,7 +20,7 @@ export default defineConfig({
     {
       ...common,
       displayName: 'unit',
-      testMatch: ['<rootDir>/{apps,packages}/**/*.test.ts'],
+      testMatch: ['<rootDir>/{apps,packages}/**/*.test.ts', '<rootDir>/cli/tests/**/*.test.cjs'],
     },
     {
       ...common,

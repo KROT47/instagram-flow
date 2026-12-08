@@ -58,8 +58,8 @@ importers:
   deploy/pgboss-dashboard:
     dependencies:
       '@pg-boss/dashboard':
-        specifier: 1.14.0
-        version: 1.14.0(@types/react@19.3.3)(typescript@5.9.3)
+        specifier: 1.16.0
+        version: 1.16.0(@types/react@19.3.3)(typescript@5.9.3)
 
   packages/api:
     dependencies:
@@ -669,8 +669,8 @@ packages:
     resolution: {integrity: sha512-7FNeNl8NCE7aINx7WXiKQrPYZWC/hvrTsmk6zmxbI7LTXE7hVek/n8AfVgpe2y82zl3w0HvCHN0bVKMBoJcC0w==}
     engines: {node: '>= 10.0.0'}
 
-  '@pg-boss/dashboard@1.14.0':
-    resolution: {integrity: sha512-itZ3+9YplRg3YS1gW3b5wS2Elm3AAaS9GStzs5A1JxzgN7fdh19q+W+7C6/ASIXvSaEnguYgEawprVu3ZvoNww==}
+  '@pg-boss/dashboard@1.16.0':
+    resolution: {integrity: sha512-pFNpGeSaxIBTftMBfXftgPqbRqzAcinjw81ALDuKe0sT6QvU7H9NGMtf1k8l+ld2v6jKmLlyns6rQl0IsQ4Maw==}
     engines: {node: '>=22.12.0'}
     hasBin: true
 
@@ -2980,7 +2980,7 @@ snapshots:
       '@parcel/watcher-win32-arm64': 2.6.0
       '@parcel/watcher-win32-x64': 2.6.0
 
-  '@pg-boss/dashboard@1.14.0(@types/react@19.3.3)(typescript@5.9.3)':
+  '@pg-boss/dashboard@1.16.0(@types/react@19.3.3)(typescript@5.9.3)':
     dependencies:
       '@hono/node-server': 2.1.11(hono@4.13.24)
       '@react-router/node': 8.5.3(react-router@8.5.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@5.9.3)

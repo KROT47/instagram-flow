@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { createAutomation, createDatabase, getPgBoss, type AutomationFlow } from '@my/api'
+import { createAutomation, createDatabase, getPgBoss, registerConfiguredAccounts, type AutomationFlow } from '@my/api'
 import { config } from '@my/config'
 import { createApp } from '../../apps/backend/src/app'
 import { signWebhook } from '../instagramEventsMock/signWebhook'
@@ -25,13 +25,14 @@ export async function startTestBackend({
   const accountIds = new Set([accountId])
   const prisma = createDatabase(databaseUrl)
   const instagram = createFakeInstagram()
-  const seedAccount = (id: string) => prisma.instagramAccount.create({
-    data: { id, customerId: 'integration-customer', tokenRef: 'INSTAGRAM_ACCESS_TOKEN_TEST' },
+  const accountConfig = (id: string) => ({
+    id, customerId: 'integration-customer', tokenRef: 'INSTAGRAM_ACCESS_TOKEN_TEST',
   })
   const runByComment = (commentId: string, ownerId = accountId) => prisma.automationRun.findUnique({
     where: { accountId_triggerKey: { accountId: ownerId, triggerKey: `comment/${commentId}` } },
   })
   const open = async (definitions: ReadonlyArray<AutomationFlow>) => {
+    await registerConfiguredAccounts(prisma, Array.from(accountIds, accountConfig))
     const boss = getPgBoss(databaseUrl)
     const automation = createAutomation({
       prisma,
@@ -62,7 +63,6 @@ export async function startTestBackend({
   }
   let backend: Awaited<ReturnType<typeof open>>
   try {
-    await seedAccount(accountId)
     backend = await open(flows)
   } catch (error) {
     await prisma.$disconnect()
@@ -76,7 +76,7 @@ export async function startTestBackend({
     verifyToken: VERIFY_TOKEN,
     async addAccount() {
       const id = `test-${randomUUID()}`
-      await seedAccount(id)
+      await registerConfiguredAccounts(prisma, [accountConfig(id)])
       accountIds.add(id)
       return id
     },
