@@ -1,5 +1,5 @@
 // Reset application and queue schemas after verifying and displaying the local target.
-// Run from the repository root. Use --yes to confirm unattended local runs.
+// Run from the repository root with DATABASE_URL set explicitly. Use --yes to confirm unattended local runs.
 //   pnpm db:reset
 //   pnpm db:reset --yes
 import { spawnSync } from 'node:child_process'
@@ -13,7 +13,7 @@ async function main() {
   if (values.help) {
     console.log('Usage: pnpm db:reset [--yes]')
     console.log('Erase and rebuild the public and pgboss schemas in the selected local development database.')
-    console.log('Set DATABASE_URL or .env.local. Confirm interactively or use --yes.')
+    console.log('Set DATABASE_URL explicitly to a loopback database. Confirm interactively or use --yes.')
     return
   }
 
@@ -65,7 +65,7 @@ function requireLocalDatabase() {
 
   const databaseUrl = process.env.DATABASE_URL
   if (!databaseUrl) {
-    throw new Error('Set DATABASE_URL in .env.local or the shell.')
+    throw new Error('Set DATABASE_URL explicitly to the local database you want to reset.')
   }
 
   let url: URL

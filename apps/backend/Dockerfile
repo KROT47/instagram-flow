@@ -23,5 +23,6 @@ COPY --from=build /workspace/package.json /workspace/prisma.config.ts ./
 COPY --from=build /workspace/db ./db
 COPY --from=build /workspace/apps/backend ./apps/backend
 COPY --from=build /workspace/packages ./packages
+COPY --from=build /workspace/scripts/runs ./scripts/runs
 USER node
 CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && exec node apps/backend/dist/server.js"]

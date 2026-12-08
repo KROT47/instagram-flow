@@ -121,7 +121,7 @@ curl --fail http://127.0.0.1:8080/health
 
 The backend applies migrations, registers configured Instagram accounts, and initializes pg-boss on startup. The public HTTPS listener serves `/webhooks/instagram`. Check health and open the authenticated dashboard through the host’s loopback listener. [Instagram account setup](#connect-an-instagram-account)
 
-Before deploying changed flows, stop the backend so its in-flight sends can finish, then rebuild and start the stack. Startup scans open runs and pauses those whose active wait was removed.
+Before deploying changed flows, stop the backend so its in-flight sends can finish, then rebuild and start the stack. Startup scans open runs and pauses those whose flow or active wait was removed.
 
 ```sh
 ./scripts/deploy/compose.sh stop backend
@@ -140,7 +140,7 @@ Edit `constants.ts` to set account and post selectors, keywords, message copy an
 
 Edit `config.ts` to change flow precedence and the steps each flow runs. The first matching flow owns a new comment. Keep IDs stable when editing or moving a step so current runs recognize their progress. A previously accepted comment keeps its chosen flow. When an open run resumes, the worker reads its remaining steps from the current deployment. [Flow configuration](./packages/config/instagramAutomation/config.ts)
 
-Flows inherit `reuseActiveRun: true`. A repeat comment from the same person on the same account and post attaches to the open run for the matched flow. Each distinct repeat receives “Check your DMs.” Paused runs defer these replies until an operator resumes them. Set `reuseActiveRun: false` on a flow to open a separate run for each distinct matching comment.
+Flows inherit `reuseActiveRun: true`. A repeat comment from the same person on the same account and post attaches to the open run for the matched flow. Each distinct repeat receives “Check your DMs.” Paused runs defer these replies until the run resumes. Set `reuseActiveRun: false` on a flow to open a separate run for each distinct matching comment.
 
 A private prompt can use `replyFor` to associate its replies with the next email wait. A public acknowledgment can run between the prompt and that wait.
 
@@ -160,15 +160,11 @@ Use the same Instagram account ID in the watched post rules. Request `instagram_
 
 ## Recover a run
 
-A paused run keeps its cursor, receipts and buffered input. Run the operator commands from the deployed checkout with workspace dependencies installed and a `DATABASE_URL` reachable from the process running the commands. The production database is accessible on the Compose network.
+A paused run keeps its cursor, receipts and buffered input. If a run paused because its flow was removed, restore the flow under the same ID and restart the backend. Startup resumes the run automatically when the restored steps match its saved state and no outbound send requires review. Other paused runs stay available for review.
 
 ```sh
-pnpm build
 pnpm runs:list-paused --account shop-ig
-pnpm runs:resume --account shop-ig --run RUN_ID --occurrence 3 --step replacement-email
 ```
-
-Use the account, run ID and occurrence printed by the list command. A replacement email wait can consume compatible buffered input. Sending remains subject to the current Meta window.
 
 The worker records each confirmed outbound receipt before moving to the next step. A confirmed retryable rejection schedules the unfinished action after 60 seconds and gives it four additional pg-boss retries with backoff. Exhaustion leaves the job in the dead-letter queue and marks the failed action for review. Before redriving, inspect the original action's retry job ID, receipt, cursor and messaging deadline. Retry the original job in place with `await boss.retry('instagram.retry-action', retryJobId)` from an initialized pg-boss connection. The worker checks that job ID against the failed action. If Instagram may already have accepted a request, reconcile the provider outcome and stored action before considering any replay.
 

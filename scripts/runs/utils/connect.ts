@@ -4,7 +4,7 @@
 export async function connect() {
   const url = process.env.DATABASE_URL
   if (!url) {
-    throw new Error('Set DATABASE_URL in .env.local or the shell.')
+    throw new Error('Set DOCKER_DATABASE_URL in the selected deploy profile or export DATABASE_URL for a host connection.')
   }
 
   const { createAutomation, createDatabase, ensureQueues, getPgBoss } = await import('@my/api')

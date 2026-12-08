@@ -10,14 +10,13 @@
     "generate": "prisma generate",
     "build": "pnpm generate && pnpm -r --filter @my/backend... run build",
     "typecheck": "pnpm build && tsc --noEmit",
-    "start": "node --env-file-if-exists=.env.local apps/backend/dist/server.js",
+    "start": "bash scripts/deploy/start.sh",
     "test": "pnpm test:unit && pnpm test:db",
     "test:unit": "pnpm generate && node --experimental-vm-modules node_modules/jest/bin/jest.js --selectProjects unit",
     "test:db": "bash scripts/test/run.sh",
     "db:init": "bash scripts/db/init.sh",
     "db:reset": "bash scripts/db/reset.sh",
-    "runs:list-paused": "node --env-file-if-exists=.env.local --import tsx scripts/runs/listPaused.ts",
-    "runs:resume": "node --env-file-if-exists=.env.local --import tsx scripts/runs/resume.ts"
+    "runs:list-paused": "bash scripts/runs/run.sh"
   },
   "dependencies": {
     "@my/api": "workspace:*",

@@ -118,7 +118,6 @@ Each direct child of `packages/` is an independent TypeScript workspace with its
     deploy/compose.sh                  # Existing entry point for start, stop and Compose commands
     deploy/logs.sh                     # Existing Compose service log helper
     runs/listPaused.ts                 # Show account, run, missing step, reason and occurrence for review
-    runs/resume.ts                     # Select a replacement step and submit the expected occurrence
     test/run.sh                        # Coordinate local DB reset, run DB-backed Jest suites serially, then shut down
   deploy/
     docker-compose.yml                 # nginx, PostgreSQL with named volume, pg-boss dashboard and backend
@@ -169,7 +168,6 @@ pnpm db:init
 pnpm test:unit
 pnpm test:db
 pnpm runs:list-paused --account shop-ig
-pnpm runs:resume --account shop-ig --run RUN_ID --occurrence 3 --step replacement-email
 ./scripts/deploy/compose.sh down
 ```
 

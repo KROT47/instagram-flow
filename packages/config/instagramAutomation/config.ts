@@ -11,10 +11,7 @@ const baseFlowConfig = {
   reuseActiveRun: true,
 };
 
-export const config: {
-  accounts: ConfiguredInstagramAccount[];
-  flows: AutomationFlow[];
-} = {
+export const config = {
   accounts: [
     {
       id: SHOP_ACCOUNT_ID,
@@ -51,4 +48,7 @@ export const config: {
       ],
     },
   ],
+} as const satisfies {
+  accounts: ConfiguredInstagramAccount[];
+  flows: AutomationFlow[];
 };
