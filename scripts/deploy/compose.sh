@@ -1,9 +1,18 @@
 #!/bin/bash
 
-# Docker deployment and development script
-# This script provides Docker operations with automatically configured environment
+# Run Docker Compose using the environment selected in .env.docker.local.
+# Run from the repository root, passing the usual Docker Compose arguments.
+#   ./scripts/deploy/compose.sh up -d db
+#   ./scripts/deploy/compose.sh ps
 
 set -euo pipefail
+
+if [[ "${1:-}" = --help ]]; then
+    printf '%s\n' 'Usage: ./scripts/deploy/compose.sh COMPOSE_COMMAND [ARGUMENTS]' \
+        'Run Docker Compose using the environment in .env.docker.local.' \
+        'Example: ./scripts/deploy/compose.sh up -d db'
+    exit 0
+fi
 
 MODULE_NAME="dockerCompose"
 

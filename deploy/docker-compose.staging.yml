@@ -1,2 +1,7 @@
-# Staging extension of the base configuration.
-services: {}
+services:
+  nginx:
+    ports:
+      - "${NGINX_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx/instagram-https.conf:/etc/nginx/conf.d/instagram-https.conf:ro
+      - ${NGINX_CERTS_DIR:-./nginx/certs}:/etc/nginx/certs:ro

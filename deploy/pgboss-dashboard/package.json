@@ -1,0 +1,11 @@
+{
+  "name": "@my/queue-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "pg-boss-dashboard"
+  },
+  "dependencies": {
+    "@pg-boss/dashboard": "1.14.0"
+  }
+}

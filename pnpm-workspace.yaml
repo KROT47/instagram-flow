@@ -1,0 +1,9 @@
+packages:
+  - apps/backend
+  - packages/*
+  - deploy/pgboss-dashboard
+
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - esbuild
+  - prisma

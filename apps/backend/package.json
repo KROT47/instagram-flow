@@ -1,0 +1,16 @@
+{
+  "name": "@my/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@my/api": "workspace:*",
+    "@my/config": "workspace:*",
+    "fastify": "^5.8.0",
+    "zod": "^4.3.0"
+  }
+}

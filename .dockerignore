@@ -1,0 +1,11 @@
+.git
+.agents
+**/node_modules
+**/dist
+.pnpm-store
+**/.env*
+**/coverage
+**/db/generated
+deploy/nginx/certs
+docs
+tests
