@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../packages/api/src/db/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EventKind {
+  COMMENT
+  DM
+}
+
+enum RunStatus {
+  RUNNING
+  WAITING
+  PAUSED
+  COMPLETED
+  FAILED
+}
+
+enum SendMode {
+  PRIVATE_COMMENT_REPLY
+  PUBLIC_COMMENT_REPLY
+  DIRECT_MESSAGE
+}
+
+enum ActionState {
+  READY
+  SENDING
+  ACCEPTED
+  UNCERTAIN
+  FAILED
+}
+
+// A provider account belongs to one customer. tokenRef identifies a secret.
+model InstagramAccount {
+  id         String           @id
+  customerId String
+  tokenRef   String
+  events     InstagramEvent[]
+
+  @@index([customerId])
+}
+
+// Stable keys include the kind, e.g. "comment/<id>" and "dm/<mid>".
+model InstagramEvent {
+  accountId  String
+  key        String
+  senderId   String
+  kind       EventKind
+  postId     String?
+  text       String?
+  replyToMid String?
+  occurredAt DateTime
+  receivedAt DateTime         @default(now())
+  routedAt   DateTime?
+  account    InstagramAccount @relation(fields: [accountId], references: [id])
+  run        AutomationRun?
+  targets    DmAssignment[]
+  actions    OutboundAction[]
+
+  @@id([accountId, key])
+  @@index([accountId, senderId, routedAt])
+}
+
+model AutomationRun {
+  accountId        String
+  id               String           @default(cuid())
+  triggerKey       String
+  senderId         String
+  flowId           String
+  completedStepIds String[]         @default([])
+  variables        Json             @default("{}")
+  status           RunStatus        @default(RUNNING)
+  cursorStepId     String?
+  cursorKind       String?
+  stepOccurrence   Int              @default(1)
+  activeWaitId     String?
+  pauseReason      String?
+  pausedAt         DateTime?
+  startedAt        DateTime         @default(now())
+  trigger          InstagramEvent   @relation(fields: [accountId, triggerKey], references: [accountId, key])
+  targets          DmAssignment[]
+  actions          OutboundAction[]
+
+  @@id([accountId, id])
+  @@unique([accountId, triggerKey])
+  @@index([accountId, senderId, status])
+}
+
+// A given inbound DM can reach each run at most once. Bind it to the
+// wait occurrence selected at routing time, even when processing is deferred.
+model DmAssignment {
+  accountId   String
+  eventKey    String
+  runId       String
+  waitId      String
+  processedAt DateTime?
+  event       InstagramEvent @relation(fields: [accountId, eventKey], references: [accountId, key])
+  run         AutomationRun  @relation(fields: [accountId, runId], references: [accountId, id])
+
+  @@id([accountId, eventKey, runId])
+  @@index([accountId, runId, waitId, processedAt])
+}
+
+// A fresh step occurrence has a distinct number. A transport retry keeps
+// the original number and causal event. Text is recorded at first dispatch.
+model OutboundAction {
+  accountId             String
+  runId                 String
+  stepId                String
+  stepOccurrence        Int
+  causeEventKey         String
+  mode                  SendMode
+  state                 ActionState    @default(READY)
+  retryJobId            String?        @unique @db.Uuid
+  messageText           String?
+  replyWaitId           String?
+  sendStartedAt         DateTime?
+  providerDmMid         String?
+  providerPublicReplyId String?
+  acceptedAt            DateTime?
+  run                   AutomationRun  @relation(fields: [accountId, runId], references: [accountId, id])
+  cause                 InstagramEvent @relation(fields: [accountId, causeEventKey], references: [accountId, key])
+
+  @@id([accountId, runId, stepOccurrence, causeEventKey])
+  @@unique([accountId, providerDmMid])
+}
