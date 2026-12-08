@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "conventions": {
+      "commit": "d59460b1b2fe126bb51484da2e5530510e9011ee",
+      "computedHash": "8e5ee3a846878990729c13959eafe53125001d5e4a379bed1d9167041899365a",
+      "ref": "main",
+      "skillPath": "conventions/SKILL.md",
+      "source": "KROT47/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
